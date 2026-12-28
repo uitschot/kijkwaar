@@ -83,6 +83,10 @@ jobs:
             data/catalog.json
             data/ingest-report.json
           key: kijkwaar-catalog-${{ github.run_id }}
+      - name: Catalogus publiceren
+        run: |
+          mkdir -p dist/data
+          cp data/catalog.json dist/data/catalog.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
