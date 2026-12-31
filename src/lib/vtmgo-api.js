@@ -1,6 +1,7 @@
 import { sleep } from "./http.js";
 import { catalogGenres } from "./genres.js";
 import { decodeEntities, slugify } from "./text.js";
+import { collectPortraitsFromPage } from "./dpg-images.js";
 
 const SITEMAP = "https://www.vtmgo.be/sitemap.xml";
 const CONSENT = "https://www.vtmgo.be/privacygate-confirm?redirectUri=%2Fvtmgo";
@@ -73,7 +74,34 @@ export async function fetchProgramDetails(path) {
 }
 
 export function listingFingerprint(program) {
-  return [program.path, program.url].join("|");
+  return [program.path, program.url, "access-v2"].join("|");
+}
+
+export async function listPortraitImages() {
+  const portraits = new Map();
+  const collections = new Set();
+  const details = new Set();
+  const pages = [
+    "https://www.vtmgo.be/vtmgo",
+    "https://www.vtmgo.be/vtmgo/zoeken",
+    "https://www.vtmgo.be/vtmgo/storefront/series",
+    "https://www.vtmgo.be/vtmgo/storefront/films",
+    "https://www.vtmgo.be/vtmgo/storefront/kids",
+    "https://www.vtmgo.be/vtmgo/storefront/cinema",
+    "https://www.vtmgo.be/vtmgo/storefront/streamz",
+    "https://www.vtmgo.be/vtmgo/storefront/vtmgoplus",
+    "https://www.vtmgo.be/vtmgo/storefront/studio100",
+  ];
+  await mapLimit(pages, 4, async (url) => {
+    collectPortraitsFromPage(await fetchNextPage(url), portraits, collections, details);
+  });
+  await mapLimit([...collections], 4, async (path) => {
+    collectPortraitsFromPage(await fetchNextPage(vtmgoAbsolute(path)), portraits, collections, details);
+  });
+  await mapLimit([...details].filter((path) => /\/storefront\/[^/]+\/detail\//i.test(path)), 4, async (path) => {
+    collectPortraitsFromPage(await fetchNextPage(vtmgoAbsolute(path)), portraits, collections, details);
+  });
+  return portraits;
 }
 
 export function programToItem(program) {
@@ -81,7 +109,8 @@ export function programToItem(program) {
   const cinema = access === "cinema";
   const exclusive = access === "exclusive";
   const meer = access === "meer";
-  const providers = cinema ? ["vtmcinema"] : exclusive ? ["vtmgoplus"] : meer ? ["vtmgo", "vtmgoplus"] : ["vtmgo"];
+  const streamz = access === "streamz";
+  const providers = streamz ? [] : cinema ? ["vtmcinema"] : exclusive ? ["vtmgoplus"] : meer ? ["vtmgo", "vtmgoplus"] : ["vtmgo"];
   return {
     title: program.title,
     type: program.type === "film" ? "film" : "series",
@@ -91,7 +120,7 @@ export function programToItem(program) {
     synopsis: program.synopsis || "",
     publishedAt: program.publishedAt || null,
     genres: catalogGenres(program.genres || []),
-    isFree: !exclusive && !cinema,
+    isFree: !exclusive && !cinema && !streamz,
     source: cinema ? "vtmcinema" : "vtmgo",
     slugHint: slugify(program.title),
     vtmgoPath: program.path,
@@ -115,7 +144,6 @@ export async function mapLimit(items, limit, worker) {
 }
 
 async function fetchTitlePage(url) {
-  await ensureSession();
   let html = await fetchPublic(url);
   if (isPrivacyGate(html)) {
     sessionReady = false;
@@ -129,8 +157,31 @@ async function fetchTitlePage(url) {
 
 async function ensureSession() {
   if (sessionReady && jar.size) return;
-  await fetchPublic(CONSENT);
-  sessionReady = jar.size > 0;
+  try {
+    await fetchPublic(CONSENT);
+  } catch {
+    // De consent-URL kan ontbreken; publieke pagina's werken vaak zonder.
+  }
+  sessionReady = true;
+}
+
+async function fetchNextPage(url) {
+  try {
+    const html = await fetchTitlePage(url);
+    const block = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/i)?.[1];
+    if (!block) return {};
+    return JSON.parse(block)?.props?.pageProps || {};
+  } catch {
+    return {};
+  }
+}
+
+function vtmgoAbsolute(path) {
+  const raw = String(path || "").trim();
+  if (!raw) return "";
+  if (raw.startsWith("http")) return raw;
+  if (raw.startsWith("/vtmgo/")) return `https://www.vtmgo.be${raw}`;
+  return `https://www.vtmgo.be/vtmgo/${raw.replace(/^\/+/, "")}`;
 }
 
 async function fetchPublic(url, { accept = "text/html,application/xhtml+xml,*/*" } = {}, attempt = 1) {
@@ -202,6 +253,7 @@ function readGenres(html) {
 
 function readAccess(text) {
   if (text.includes("Kijk exclusief met Cinema")) return "cinema";
+  if (text.includes("Kijk exclusief met Streamz")) return "streamz";
   if (text.includes("Kijk exclusief met VTM GO+")) return "exclusive";
   if (text.includes("Kijk meer met VTM GO+") || /Kijk nu al[\s\S]{0,40}VTM GO\+/i.test(text)) return "meer";
   if (text.includes("Inbegrepen in VTM GO+")) return "meer";

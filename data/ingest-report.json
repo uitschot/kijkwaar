@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T09:12:41.079Z",
+  "generatedAt": "2026-12-30T15:05:29.649Z",
   "chromeOk": true,
   "providers": [
     {
@@ -11,87 +11,87 @@
     {
       "id": "podcast",
       "status": "ok",
-      "itemCount": 690,
+      "itemCount": 697,
       "errors": []
     },
     {
       "id": "play",
       "status": "ok",
-      "itemCount": 774,
+      "itemCount": 778,
       "errors": []
     },
     {
       "id": "playkinepolis",
       "status": "ok",
-      "itemCount": 1203,
+      "itemCount": 1206,
       "errors": []
     },
     {
       "id": "tv",
       "status": "ok",
-      "itemCount": 2110,
+      "itemCount": 2089,
       "errors": []
     },
     {
       "id": "vrtmax",
       "status": "ok",
-      "itemCount": 1157,
+      "itemCount": 1167,
       "errors": []
     },
     {
       "id": "vtmgo",
       "status": "ok",
-      "itemCount": 1403,
+      "itemCount": 1420,
       "errors": []
     },
     {
       "id": "vtmgoplus",
       "status": "ok",
-      "itemCount": 720,
+      "itemCount": 711,
       "errors": []
     },
     {
       "id": "vtmcinema",
       "status": "ok",
-      "itemCount": 1414,
+      "itemCount": 1416,
       "errors": []
     },
     {
       "id": "streamz",
       "status": "ok",
-      "itemCount": 785,
+      "itemCount": 787,
       "errors": []
     },
     {
       "id": "streamzplus",
       "status": "ok",
-      "itemCount": 103,
+      "itemCount": 102,
       "errors": []
     },
     {
       "id": "netflix",
       "status": "ok",
-      "itemCount": 6209,
+      "itemCount": 6343,
       "errors": [
-        "77 Netflix-genrepagina's vragen een login en zijn overgeslagen."
+        "74 Netflix-genrepagina's vragen een login en zijn overgeslagen."
       ]
     },
     {
       "id": "disneyplus",
       "status": "ok",
-      "itemCount": 3824,
+      "itemCount": 3812,
       "errors": []
     },
     {
       "id": "prime",
       "status": "ok",
-      "itemCount": 10543,
+      "itemCount": 10452,
       "errors": []
     },
     {
       "id": "hbomax",
       "status": "ok",
-      "itemCount": 1637,
+      "itemCount": 1533,
       "errors": []
     },
     {
@@ -102,82 +102,82 @@
     }
   ],
   "timings": {
-    "totalMs": 839645,
+    "totalMs": 724471,
     "phases": [
-      {
-        "id": "vtmgo",
-        "label": "VTM GO",
-        "ms": 546
-      },
       {
         "id": "tv",
         "label": "Tv-gids",
-        "ms": 707
+        "ms": 381
       },
       {
         "id": "hbomax",
         "label": "HBO Max",
-        "ms": 3774
+        "ms": 7800
       },
       {
         "id": "streamz",
         "label": "Streamz",
-        "ms": 11395
+        "ms": 8586
+      },
+      {
+        "id": "vtmgo",
+        "label": "VTM GO",
+        "ms": 17453
       },
       {
         "id": "appletv",
         "label": "Apple TV",
-        "ms": 18623
-      },
-      {
-        "id": "youtube",
-        "label": "YouTube",
-        "ms": 29205
+        "ms": 24445
       },
       {
         "id": "play",
         "label": "Play",
-        "ms": 38673
+        "ms": 36141
       },
       {
         "id": "vrtmax",
         "label": "VRT MAX",
-        "ms": 39143
+        "ms": 36766
+      },
+      {
+        "id": "youtube",
+        "label": "YouTube",
+        "ms": 54569
       },
       {
         "id": "podcast",
         "label": "Podcasts",
-        "ms": 136087
+        "ms": 85964
       },
       {
         "id": "netflix",
         "label": "Netflix",
-        "ms": 140390
+        "ms": 90264
       },
       {
         "id": "disneyplus",
         "label": "Disney+",
-        "ms": 288652
+        "ms": 237990
       },
       {
         "id": "prime",
         "label": "Prime Video",
-        "ms": 510647
+        "ms": 462289
       },
       {
         "id": "posters",
         "label": "Posters",
-        "ms": 241299
+        "ms": 193885
       },
       {
         "id": "genres",
         "label": "Genres",
-        "ms": 181
+        "ms": 59
       },
       {
         "id": "synopses",
         "label": "Omschrijvingen",
-        "ms": 86799
+        "ms": 67932
       }
     ]
   }

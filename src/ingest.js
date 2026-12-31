@@ -16,6 +16,7 @@ import { chromeAvailable } from "./lib/chrome.js";
 import { readJson, writeJson } from "./lib/http.js";
 import { brusselsDate, normalizeTitle, slugify } from "./lib/text.js";
 import { loadEnv } from "./lib/env.js";
+import { fallbackPosterRank, looksLandscapeUrl, looksPortraitUrl } from "./lib/image-sizes.js";
 import { enrichPosters } from "./lib/posters.js";
 import { enrichGenres } from "./lib/genres.js";
 import { enrichSynopses } from "./lib/synopses.js";
@@ -55,7 +56,14 @@ async function main() {
     hboReport,
     appleReport,
   ] = await Promise.all([
-    timePhase(phases, "youtube", "YouTube", () => safe("youtube", () => collectYoutube(sources.youtube))),
+    timePhase(phases, "youtube", "YouTube", () =>
+      safe("youtube", () =>
+        collectYoutube(
+          sources.youtube,
+          (previous.titles || []).filter((title) => title.type === "youtube" || title.type === "short"),
+        ),
+      ),
+    ),
     timePhase(phases, "podcast", "Podcasts", () => safe("podcast", () => collectPodcasts(sources.podcasts))),
     timePhase(phases, "play", "Play", () => safe("play", () => collectPlay())),
     timePhase(phases, "tv", "Tv-gids", () => safe("tv", () => collectEpg(sources.epgUrl, sources.primetimeChannels))),
@@ -115,6 +123,8 @@ async function main() {
     errors: streamzPlusItems.length ? [] : ["Geen Streamz Premium+-titels gevonden op de publieke catalogus."],
   });
   reports.push(netflixReport, disneyReport, primeReport, hboReport, appleReport);
+  keepPreviousProvider(youtubeReport, previous.titles, (title) => title.type === "youtube" || title.type === "short", "youtube");
+  keepPreviousProvider(primeReport, previous.titles, (title) => (title.providers || []).includes("prime"), "prime");
 
   const now = new Date().toISOString();
   const merged = new Map();
@@ -384,6 +394,24 @@ function hasPlayProvider(title) {
 }
 
 function pickMergedImage(existing, item) {
+  const preferred = pickPreferredProviderImage(existing, item);
+  const filmOrSeries = ["film", "series"].includes(item?.type) || ["film", "series"].includes(existing?.type);
+  if (!filmOrSeries) return preferred;
+  const options = [...new Set([existing?.image, item?.image, preferred].filter(Boolean))];
+  return pickCatalogImage(options, preferred || existing?.image || item?.image || null);
+}
+
+function pickCatalogImage(options, fallback) {
+  if (!options.length) return fallback;
+  const bestRank = Math.min(...options.map((url) => fallbackPosterRank(url)));
+  const pool = options.filter((url) => fallbackPosterRank(url) === bestRank);
+  const portrait = pool.find((url) => looksPortraitUrl(url));
+  if (portrait) return portrait;
+  const usable = pool.find((url) => !looksLandscapeUrl(url));
+  return usable || pool[0] || fallback;
+}
+
+function pickPreferredProviderImage(existing, item) {
   if ((item.providers || []).includes("vrtmax") && item.image) return item.image;
   if ((existing?.providers || []).includes("vrtmax") && existing?.image) return existing.image;
   if (hasVtmProvider(item) && item.image) return item.image;
@@ -470,6 +498,34 @@ async function safe(name, fn) {
   } catch (error) {
     return { provider: name, status: "error", items: [], errors: [error.message] };
   }
+}
+
+function keepPreviousProvider(report, previousTitles, match, provider) {
+  if ((report.items || []).length) return;
+  const kept = (previousTitles || []).filter(match).map((title) => previousTitleToItem(title, provider));
+  if (!kept.length) return;
+  report.items = kept;
+  report.status = "limited";
+  report.errors = [...(report.errors || []), "Vorige catalogustitels blijven staan omdat de bron niets teruggaf."];
+}
+
+function previousTitleToItem(title, provider) {
+  return {
+    title: title.title,
+    showTitle: title.showTitle || title.channel || null,
+    type: title.type,
+    providers: [provider],
+    url: title.links?.[provider] || "",
+    image: title.image || null,
+    synopsis: title.synopsis || "",
+    publishedAt: title.publishedAt || null,
+    genres: title.genres || [],
+    isFree: Boolean(title.isFree),
+    source: provider,
+    channel: title.channel || null,
+    videoId: title.videoId || null,
+    slugHint: title.slug,
+  };
 }
 
 main().catch((error) => {
